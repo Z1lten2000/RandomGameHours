@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gaming Roulette — Артём & Данил</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Unbounded:wght@300;400;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --surface: #111111;
+      --surface2: #191919;
+      --border: rgba(255,255,255,0.07);
+      --border-active: rgba(255,255,255,0.2);
+      --text: #f0f0f0;
+      --text-muted: #555;
+      --text-mid: #888;
+      --accent: #e8ff47;
+      --accent2: #47ffe8;
+      --artem: #ff6b6b;
+      --danil: #47ffe8;
+      --font-display: 'Unbounded', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── PRELOADER ── */
+    #preloader {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+    }
+
+    .pre-logo {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: clamp(28px, 6vw, 52px);
+      letter-spacing: -2px;
+      color: var(--text);
+      opacity: 0;
+      transform: translateY(20px);
+      animation: preLogoIn 0.7s 0.3s cubic-bezier(0.16,1,0.3,1) forwards;
+    }
+
+    .pre-logo span { color: var(--accent); }
+
+    .pre-bar-wrap {
+      width: 200px;
+      height: 2px;
+      background: var(--surface2);
+      border-radius: 2px;
+      overflow: hidden;
+      opacity: 0;
+      animation: fadeIn 0.4s 0.8s ease forwards;
+    }
+
+    .pre-bar {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      animation: loadBar 1.4s 0.9s cubic-bezier(0.4,0,0.2,1) forwards;
+    }
+
+    .pre-text {
+      font-size: 11px;
+      letter-spacing: 3px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      opacity: 0;
+      animation: fadeIn 0.4s 0.9s ease forwards;
+    }
+
+    #preloader.hide {
+      animation: preloaderOut 0.6s 0.2s cubic-bezier(0.7,0,0.3,1) forwards;
+    }
+
+    @keyframes preLogoIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      to { opacity: 1; }
+    }
+    @keyframes loadBar {
+      0% { width: 0%; }
+      60% { width: 75%; }
+      100% { width: 100%; }
+    }
+    @keyframes preloaderOut {
+      0% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-100%); pointer-events: none; }
+    }
+
+    /* ── NOISE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.5;
+    }
+
+    /* ── BACKGROUND GRID ── */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── LAYOUT ── */
+    #app {
+      position: relative;
+      z-index: 1;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem 5rem;
+      opacity: 0;
+      transform: translateY(30px);
+    }
+
+    #app.visible {
+      animation: appIn 0.8s cubic-bezier(0.16,1,0.3,1) forwards;
+    }
+
+    @keyframes appIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── HEADER ── */
+    .header {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+
+    .header-tag {
+      font-size: 10px;
+      letter-spacing: 4px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      opacity: 0;
+      animation: fadeIn 0.5s 0.1s ease forwards;
+    }
+
+    .header h1 {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: clamp(26px, 7vw, 44px);
+      letter-spacing: -2px;
+      line-height: 1;
+      color: var(--text);
+      opacity: 0;
+      animation: slideUp 0.7s 0.15s cubic-bezier(0.16,1,0.3,1) forwards;
+    }
+
+    .header h1 .accent { color: var(--accent); }
+
+    .header-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 12px;
+      letter-spacing: 1px;
+      opacity: 0;
+      animation: fadeIn 0.5s 0.3s ease forwards;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── PLAYER CARDS ── */
+    .players {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 2rem;
+      opacity: 0;
+      animation: slideUp 0.6s 0.3s cubic-bezier(0.16,1,0.3,1) forwards;
+    }
+
+    .pcard {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.2rem 1rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s, transform 0.3s;
+    }
+
+    .pcard::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 0.4s;
+      border-radius: inherit;
+    }
+
+    .pcard.artem::before { background: radial-gradient(circle at 50% 0%, rgba(255,107,107,0.15), transparent 70%); }
+    .pcard.danil::before { background: radial-gradient(circle at 50% 0%, rgba(71,255,232,0.15), transparent 70%); }
+
+    .pcard.winner { transform: scale(1.03); }
+    .pcard.winner::before { opacity: 1; }
+    .pcard.artem.winner { border-color: var(--artem); }
+    .pcard.danil.winner { border-color: var(--danil); }
+
+    .pcard-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin: 0 auto 10px;
+      transition: background 0.3s;
+    }
+    .pcard.artem .pcard-dot { background: var(--artem); }
+    .pcard.danil .pcard-dot { background: var(--danil); }
+
+    .pcard-name {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.5px;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .pcard-chance {
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+    }
+
+    .pcard.winner .pcard-name { color: var(--text); }
+    .pcard.artem.winner .pcard-chance { color: var(--artem); }
+    .pcard.danil.winner .pcard-chance { color: var(--danil); }
+
+    /* ── ROULETTE DISPLAY ── */
+    .roulette-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      margin-bottom: 1.5rem;
+      position: relative;
+      overflow: hidden;
+      min-height: 160px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      animation: slideUp 0.6s 0.45s cubic-bezier(0.16,1,0.3,1) forwards;
+      transition: border-color 0.4s;
+    }
+
+    .roulette-wrap.glow-artem { border-color: rgba(255,107,107,0.4); }
+    .roulette-wrap.glow-danil { border-color: rgba(71,255,232,0.4); }
+    .roulette-wrap.glow-hours { border-color: rgba(232,255,71,0.4); }
+
+    .roulette-wrap::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      opacity: 0;
+      transition: opacity 0.5s;
+    }
+    .roulette-wrap.glow-artem::before { background: radial-gradient(ellipse at 50% 0%, rgba(255,107,107,0.08), transparent 60%); opacity: 1; }
+    .roulette-wrap.glow-danil::before { background: radial-gradient(ellipse at 50% 0%, rgba(71,255,232,0.08), transparent 60%); opacity: 1; }
+    .roulette-wrap.glow-hours::before { background: radial-gradient(ellipse at 50% 0%, rgba(232,255,71,0.08), transparent 60%); opacity: 1; }
+
+    .rl-label {
+      font-size: 10px;
+      letter-spacing: 3px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .rl-value {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: clamp(36px, 10vw, 64px);
+      letter-spacing: -3px;
+      color: var(--text);
+      position: relative;
+      z-index: 1;
+      transition: color 0.3s;
+      min-height: 1.1em;
+    }
+
+    .rl-value.spinning {
+      animation: blurSpin 0.08s linear infinite;
+    }
+
+    @keyframes blurSpin {
+      0% { filter: blur(0px); opacity: 1; }
+      50% { filter: blur(3px); opacity: 0.5; }
+      100% { filter: blur(0px); opacity: 1; }
+    }
+
+    .rl-value.artem-color { color: var(--artem); }
+    .rl-value.danil-color { color: var(--danil); }
+    .rl-value.hours-color { color: var(--accent); }
+
+    .rl-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 10px;
+      position: relative;
+      z-index: 1;
+      min-height: 18px;
+      transition: color 0.3s;
+    }
+
+    /* ── STEPS ── */
+    .steps {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      margin-bottom: 2rem;
+      opacity: 0;
+      animation: fadeIn 0.5s 0.55s ease forwards;
+    }
+
+    .step-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      transition: all 0.3s;
+      position: relative;
+      z-index: 1;
+    }
+
+    .step-dot.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(232,255,71,0.08);
+    }
+
+    .step-dot.done {
+      border-color: var(--text-muted);
+      color: var(--text-muted);
+      background: var(--surface2);
+    }
+
+    .step-line {
+      width: 40px;
+      height: 1px;
+      background: var(--border);
+      transition: background 0.3s;
+    }
+
+    .step-line.done { background: var(--text-muted); }
+
+    /* ── BUTTONS ── */
+    .btn-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      opacity: 0;
+      animation: slideUp 0.6s 0.6s cubic-bezier(0.16,1,0.3,1) forwards;
+    }
+
+    .btn-main {
+      width: 100%;
+      padding: 16px 24px;
+      background: var(--accent);
+      color: #0a0a0a;
+      border: none;
+      border-radius: 14px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: -0.3px;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.15s, background 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-main::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0.2);
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .btn-main:hover::after { opacity: 1; }
+    .btn-main:active { transform: scale(0.97); }
+    .btn-main:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+    .btn-main:disabled::after { display: none; }
+
+    .btn-ghost {
+      width: 100%;
+      padding: 13px 24px;
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s, background 0.2s;
+      display: none;
+    }
+
+    .btn-ghost:hover { color: var(--text); border-color: var(--border-active); background: var(--surface); }
+    .btn-ghost:active { transform: scale(0.98); }
+
+    /* ── RESULT CARD ── */
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem;
+      margin-top: 1.5rem;
+      display: none;
+      transform: translateY(12px);
+      opacity: 0;
+      transition: none;
+    }
+
+    .result-card.show {
+      display: block;
+      animation: resultIn 0.5s cubic-bezier(0.16,1,0.3,1) forwards;
+    }
+
+    @keyframes resultIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .result-row:last-child { border-bottom: none; }
+    .result-key { font-size: 11px; letter-spacing: 1px; color: var(--text-muted); text-transform: uppercase; }
+    .result-val { font-family: var(--font-display); font-size: 14px; font-weight: 700; color: var(--text); }
+    .result-val.artem { color: var(--artem); }
+    .result-val.danil { color: var(--danil); }
+    .result-val.hours { color: var(--accent); }
+
+    /* ── HISTORY ── */
+    .history {
+      margin-top: 2.5rem;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.5s, transform 0.5s;
+    }
+
+    .history.show { opacity: 1; transform: translateY(0); }
+
+    .hist-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .hist-title {
+      font-size: 10px;
+      letter-spacing: 3px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .hist-count {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--surface2);
+      border-radius: 20px;
+      padding: 2px 10px;
+    }
+
+    .hist-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      animation: histItemIn 0.4s cubic-bezier(0.16,1,0.3,1) forwards;
+      opacity: 0;
+    }
+
+    @keyframes histItemIn {
+      to { opacity: 1; }
+    }
+
+    .hist-item:last-child { border-bottom: none; }
+    .hist-num { font-size: 11px; color: var(--text-muted); width: 24px; }
+    .hist-player { font-family: var(--font-display); font-size: 13px; font-weight: 700; }
+    .hist-player.artem { color: var(--artem); }
+    .hist-player.danil { color: var(--danil); }
+    .hist-hours { font-size: 12px; color: var(--text-mid); letter-spacing: 0.5px; }
+
+    /* ── CONFETTI ── */
+    .confetti-piece {
+      position: fixed;
+      width: 8px;
+      height: 8px;
+      top: -10px;
+      animation: confettiFall linear forwards;
+      pointer-events: none;
+      z-index: 9000;
+      border-radius: 1px;
+    }
+
+    @keyframes confettiFall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      80% { opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+
+    /* ── SCROLL INDICATOR ── */
+    .scroll-hint {
+      text-align: center;
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      padding-top: 3rem;
+      opacity: 0;
+      animation: fadeIn 0.5s 1.2s ease forwards;
+    }
+
+    /* ── CURSOR ── */
+    @media (pointer: fine) {
+      * { cursor: none !important; }
+      #cursor {
+        position: fixed;
+        width: 10px;
+        height: 10px;
+        background: var(--accent);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 99999;
+        transform: translate(-50%, -50%);
+        transition: transform 0.1s, width 0.2s, height 0.2s;
+        mix-blend-mode: difference;
+      }
+    }
+
+    @media (max-width: 480px) {
+      body::after { background-size: 40px 40px; }
+      .header h1 { letter-spacing: -1px; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="cursor"></div>
+
+<!-- PRELOADER -->
+<div id="preloader">
+  <div class="pre-logo">GAME<span>ROLL</span></div>
+  <div class="pre-bar-wrap"><div class="pre-bar"></div></div>
+  <div class="pre-text">Loading session</div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header class="header">
+    <div class="header-tag">⟡ PC Gaming Session</div>
+    <h1>GAME<span class="accent">ROLL</span></h1>
+    <p class="header-sub">кто играет сегодня — решает рулетка</p>
+  </header>
+
+  <div class="players">
+    <div class="pcard artem" id="card-artem">
+      <div class="pcard-dot"></div>
+      <div class="pcard-name">Артём</div>
+      <div class="pcard-chance">35% шанс</div>
+    </div>
+    <div class="pcard danil" id="card-danil">
+      <div class="pcard-dot"></div>
+      <div class="pcard-name">Данил</div>
+      <div class="pcard-chance">65% шанс</div>
+    </div>
+  </div>
+
+  <div class="steps" id="steps-row">
+    <div class="step-dot active" id="s1">1</div>
+    <div class="step-line" id="sl1"></div>
+    <div class="step-dot" id="s2">2</div>
+    <div class="step-line" id="sl2"></div>
+    <div class="step-dot" id="s3">3</div>
+  </div>
+
+  <div class="roulette-wrap" id="roulette-wrap">
+    <div class="rl-label" id="rl-label">Игрок</div>
+    <div class="rl-value" id="rl-value">?</div>
+    <div class="rl-sub" id="rl-sub">нажми кнопку ниже</div>
+  </div>
+
+  <div class="result-card" id="result-card">
+    <div class="result-row">
+      <span class="result-key">Играет</span>
+      <span class="result-val" id="res-player">—</span>
+    </div>
+    <div class="result-row">
+      <span class="result-key">Время</span>
+      <span class="result-val hours" id="res-hours">—</span>
+    </div>
+    <div class="result-row">
+      <span class="result-key">Следующий раунд через</span>
+      <span class="result-val" id="res-next">—</span>
+    </div>
+  </div>
+
+  <div class="btn-wrap" id="btn-wrap">
+    <button class="btn-main" id="btn-main" onclick="handleBtn()">Крутить игрока 🎰</button>
+    <button class="btn-ghost" id="btn-reset" onclick="resetAll()">↺ сбросить сессию</button>
+  </div>
+
+  <div class="history" id="history">
+    <div class="hist-header">
+      <div class="hist-title">История раундов</div>
+      <div class="hist-count" id="hist-count">0 раундов</div>
+    </div>
+    <div id="hist-list"></div>
+  </div>
+
+  <div class="scroll-hint">↓ scroll for history</div>
+</div>
+
+<script>
+  // ── Cursor ──
+  const cursor = document.getElementById('cursor');
+  if (cursor) {
+    document.addEventListener('mousemove', e => {
+      cursor.style.left = e.clientX + 'px';
+      cursor.style.top = e.clientY + 'px';
+    });
+    document.querySelectorAll('button').forEach(b => {
+      b.addEventListener('mouseenter', () => { cursor.style.width = '20px'; cursor.style.height = '20px'; });
+      b.addEventListener('mouseleave', () => { cursor.style.width = '10px'; cursor.style.height = '10px'; });
+    });
+  }
+
+  // ── Preloader ──
+  window.addEventListener('load', () => {
+    const pre = document.getElementById('preloader');
+    setTimeout(() => {
+      pre.classList.add('hide');
+      setTimeout(() => {
+        pre.style.display = 'none';
+        document.getElementById('app').classList.add('visible');
+      }, 800);
+    }, 2400);
+  });
+
+  // ── Game logic ──
+  const PLAYERS = ['Артём', 'Данил'];
+  const WEIGHTS = [35, 65];
+  const HOURS = [1, 1.5, 2, 2.5, 3, 3.5, 4];
+
+  let state = 'idle';
+  let currentPlayer = null;
+  let currentHours = null;
+  let history = [];
+  let spinInt = null;
+
+  function pickWeighted(items, weights) {
+    const total = weights.reduce((a,b)=>a+b,0);
+    let r = Math.random() * total;
+    for (let i = 0; i < items.length; i++) { r -= weights[i]; if (r <= 0) return items[i]; }
+    return items[items.length-1];
+  }
+
+  function fmtHours(h) {
+    if (h === 1) return '1 час';
+    if (h < 2) return h + ' часа';
+    if (h === 2) return '2 часа';
+    if (h < 5) return h + ' часа';
+    return h + ' часов';
+  }
+
+  function setSteps(n) {
+    const dots = [document.getElementById('s1'), document.getElementById('s2'), document.getElementById('s3')];
+    const lines = [document.getElementById('sl1'), document.getElementById('sl2')];
+    dots.forEach((d,i) => {
+      d.className = 'step-dot';
+      if (i + 1 < n) d.classList.add('done');
+      else if (i + 1 === n) d.classList.add('active');
+    });
+    lines.forEach((l,i) => {
+      l.className = 'step-line';
+      if (i + 1 < n) l.classList.add('done');
+    });
+  }
+
+  function highlightCard(name) {
+    document.getElementById('card-artem').classList.remove('winner');
+    document.getElementById('card-danil').classList.remove('winner');
+    if (name === 'Артём') document.getElementById('card-artem').classList.add('winner');
+    if (name === 'Данил') document.getElementById('card-danil').classList.add('winner');
+  }
+
+  function setGlow(type) {
+    const w = document.getElementById('roulette-wrap');
+    w.className = 'roulette-wrap';
+    if (type) w.classList.add('glow-' + type);
+  }
+
+  function spinAnim(valEl, items, duration, cb) {
+    let count = 0;
+    const total = Math.floor(duration / 75);
+    valEl.classList.add('spinning');
+    spinInt = setInterval(() => {
+      valEl.textContent = items[count % items.length];
+      count++;
+      if (count >= total) {
+        clearInterval(spinInt);
+        valEl.classList.remove('spinning');
+        cb();
+      }
+    }, 75);
+  }
+
+  function handleBtn() {
+    if (state === 'idle') startSpin();
+    else if (state === 'player') spinHours();
+    else if (state === 'done') { resetAll(); setTimeout(startSpin, 150); }
+  }
+
+  function startSpin() {
+    const btn = document.getElementById('btn-main');
+    const rlVal = document.getElementById('rl-value');
+    btn.disabled = true;
+    document.getElementById('rl-label').textContent = 'Игрок';
+    document.getElementById('rl-sub').textContent = '';
+    document.getElementById('result-card').className = 'result-card';
+    setGlow(null);
+    setSteps(1);
+    highlightCard(null);
+
+    rlVal.className = 'rl-value';
+    spinAnim(rlVal, PLAYERS, 1600, () => {
+      currentPlayer = pickWeighted(PLAYERS, WEIGHTS);
+      rlVal.textContent = currentPlayer;
+      const cls = currentPlayer === 'Артём' ? 'artem-color' : 'danil-color';
+      rlVal.className = 'rl-value ' + cls;
+      const glowType = currentPlayer === 'Артём' ? 'artem' : 'danil';
+      setGlow(glowType);
+      highlightCard(currentPlayer);
+      document.getElementById('rl-sub').textContent = 'теперь крути время игры';
+      state = 'player';
+      btn.disabled = false;
+      btn.textContent = 'Крутить время ⏰';
+      setSteps(2);
+    });
+  }
+
+  function spinHours() {
+    const btn = document.getElementById('btn-main');
+    const rlVal = document.getElementById('rl-value');
+    btn.disabled = true;
+    document.getElementById('rl-label').textContent = 'Время';
+    document.getElementById('rl-sub').textContent = '';
+    setSteps(2);
+
+    const displayH = HOURS.map(h => h + 'ч');
+    rlVal.className = 'rl-value';
+    spinAnim(rlVal, displayH, 1800, () => {
+      currentHours = HOURS[Math.floor(Math.random() * HOURS.length)];
+      rlVal.textContent = fmtHours(currentHours);
+      rlVal.className = 'rl-value hours-color';
+      setGlow('hours');
+
+      document.getElementById('rl-label').textContent = 'Результат';
+      document.getElementById('rl-sub').textContent = currentPlayer + ' → ' + fmtHours(currentHours);
+
+      document.getElementById('res-player').textContent = currentPlayer;
+      document.getElementById('res-player').className = 'result-val ' + (currentPlayer === 'Артём' ? 'artem' : 'danil');
+      document.getElementById('res-hours').textContent = fmtHours(currentHours);
+      document.getElementById('res-next').textContent = 'через ' + fmtHours(currentHours);
+      document.getElementById('result-card').className = 'result-card show';
+
+      history.unshift({ player: currentPlayer, hours: currentHours, round: history.length + 1 });
+      renderHistory();
+      launchConfetti();
+
+      state = 'done';
+      btn.disabled = false;
+      btn.textContent = 'Следующий раунд →';
+      document.getElementById('btn-reset').style.display = 'block';
+      setSteps(3);
+    });
+  }
+
+  function resetAll() {
+    clearInterval(spinInt);
+    state = 'idle';
+    currentPlayer = null;
+    currentHours = null;
+    const rlVal = document.getElementById('rl-value');
+    rlVal.textContent = '?';
+    rlVal.className = 'rl-value';
+    document.getElementById('rl-label').textContent = 'Игрок';
+    document.getElementById('rl-sub').textContent = 'нажми кнопку ниже';
+    document.getElementById('result-card').className = 'result-card';
+    document.getElementById('btn-main').textContent = 'Крутить игрока 🎰';
+    document.getElementById('btn-main').disabled = false;
+    document.getElementById('btn-reset').style.display = 'none';
+    highlightCard(null);
+    setGlow(null);
+    setSteps(1);
+  }
+
+  function renderHistory() {
+    if (history.length === 0) return;
+    const block = document.getElementById('history');
+    block.classList.add('show');
+    document.getElementById('hist-count').textContent = history.length + ' раунд' + (history.length === 1 ? '' : history.length < 5 ? 'а' : 'ов');
+    const list = document.getElementById('hist-list');
+    list.innerHTML = history.slice(0, 10).map((item, i) => `
+      <div class="hist-item" style="animation-delay:${i*0.05}s">
+        <span class="hist-num">${history.length - i}</span>
+        <span class="hist-player ${item.player === 'Артём' ? 'artem' : 'danil'}">${item.player}</span>
+        <span class="hist-hours">${fmtHours(item.hours)}</span>
+      </div>
+    `).join('');
+  }
+
+  function launchConfetti() {
+    const colors = ['#e8ff47', '#47ffe8', '#ff6b6b', '#ffffff', '#ffaa47'];
+    for (let i = 0; i < 40; i++) {
+      setTimeout(() => {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.background = colors[Math.floor(Math.random() * colors.length)];
+        el.style.animationDuration = (1.5 + Math.random() * 2) + 's';
+        el.style.animationDelay = '0s';
+        el.style.width = (6 + Math.random() * 6) + 'px';
+        el.style.height = (6 + Math.random() * 6) + 'px';
+        el.style.borderRadius = Math.random() > 0.5 ? '50%' : '1px';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 4000);
+      }, i * 30);
+    }
+  }
+</script>
+</body>
+</html>
